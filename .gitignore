@@ -1,3 +1,2 @@
-data.json
-*.tmp
 __pycache__/
+*.tmp
