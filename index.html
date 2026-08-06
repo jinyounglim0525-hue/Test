@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 &amp; 회신 관리</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1f2733;
+    --muted: #6b7686;
+    --line: #e3e6eb;
+    --accent: #2563eb;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --orange: #d97706;
+    --orange-bg: #fffbeb;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  header {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 14px 20px; display: flex; align-items: center; gap: 16px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  #todayLabel { color: var(--muted); font-size: 14px; }
+  nav { margin-left: auto; display: flex; gap: 8px; }
+  nav button {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 8px 16px; border-radius: 8px; font-size: 14px; cursor: pointer;
+  }
+  nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  nav button .badge {
+    display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 6px;
+    border-radius: 10px; background: var(--red); color: #fff; font-size: 12px;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 20px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* 입력 폼 */
+  form.add-form {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  }
+  form.add-form input[type=text] {
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 14px;
+  }
+  #taskTitle { flex: 1 1 200px; }
+  #taskMemo { flex: 1 1 160px; }
+  form.add-form label.chk {
+    font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 4px;
+    cursor: pointer; user-select: none;
+  }
+  form.add-form button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 18px; font-size: 14px; cursor: pointer;
+  }
+
+  /* 카드 공통 */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .card .title { font-size: 15px; font-weight: 600; }
+  .card .memo { font-size: 13px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; }
+  .card .meta { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .row { display: flex; align-items: flex-start; gap: 12px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btns button {
+    border: 1px solid var(--line); background: #fff; color: var(--text);
+    border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .btns button:hover { background: #f1f4f9; }
+  .btns button.primary { background: var(--green-bg); border-color: #bbe5c8; color: var(--green); }
+  .btns button.warn { background: var(--orange-bg); border-color: #f5d9a8; color: var(--orange); }
+  .btns button.danger { background: var(--red-bg); border-color: #f3c2c2; color: var(--red); }
+
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px;
+    border-radius: 10px; margin-left: 6px; vertical-align: 2px;
+  }
+  .tag.ext { background: #eef2ff; color: #4338ca; }
+  .tag.bottleneck { background: var(--red-bg); color: var(--red); }
+
+  /* 회신 확인 알림 카드 */
+  .card.alert { border-left: 4px solid var(--red); background: var(--red-bg); }
+  .card.alert.due-today { border-left-color: var(--orange); background: var(--orange-bg); }
+  .card.alert .title { color: var(--red); }
+  .card.alert.due-today .title { color: var(--orange); }
+
+  .card.done { opacity: .55; }
+  .card.done .title { text-decoration: line-through; }
+
+  h2.section {
+    font-size: 14px; color: var(--muted); font-weight: 600;
+    margin: 22px 0 10px; letter-spacing: .02em;
+  }
+  .empty { color: var(--muted); font-size: 14px; padding: 20px 0; text-align: center; }
+
+  /* 회신 대기 카드 상태별 */
+  .reply-card.overdue { border-left: 4px solid var(--red); }
+  .reply-card.today { border-left: 4px solid var(--orange); }
+  .reply-card .due { font-weight: 600; }
+  .reply-card.overdue .due { color: var(--red); }
+  .reply-card.today .due { color: var(--orange); }
+  .reply-card select {
+    border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font-size: 13px;
+    background: #fff; cursor: pointer;
+  }
+  .status-pill { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 10px; }
+  .st-대기중 { background: #eef2ff; color: #4338ca; }
+  .st-재촉필요 { background: var(--red-bg); color: var(--red); }
+  .st-회신완료 { background: var(--green-bg); color: var(--green); }
+  .st-종결 { background: #eceff3; color: var(--muted); }
+
+  /* 모달 */
+  dialog {
+    border: none; border-radius: 12px; padding: 22px; width: 340px; max-width: 90vw;
+    box-shadow: 0 10px 40px rgba(0,0,0,.2);
+  }
+  dialog::backdrop { background: rgba(15,23,42,.4); }
+  dialog h3 { margin: 0 0 14px; font-size: 16px; }
+  dialog label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  dialog input {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 14px;
+  }
+  dialog .dlg-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  dialog .dlg-btns button { border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; border: 1px solid var(--line); background: #fff; }
+  dialog .dlg-btns button.ok { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 업무 &amp; 회신 관리</h1>
+  <span id="todayLabel"></span>
+  <nav>
+    <button id="tabTasks" class="active" onclick="switchTab('tasks')">오늘의 업무</button>
+    <button id="tabReplies" onclick="switchTab('replies')">회신 대기<span class="badge" id="replyBadge" hidden></span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ 화면 1: 오늘의 업무 ============ -->
+  <section id="panelTasks" class="panel active">
+    <form class="add-form" onsubmit="addTask(event)">
+      <input type="text" id="taskTitle" placeholder="건명 (필수)" required>
+      <input type="text" id="taskMemo" placeholder="메모">
+      <label class="chk"><input type="checkbox" id="taskExternal"> 외부의존</label>
+      <label class="chk"><input type="checkbox" id="taskBottleneck"> 병목</label>
+      <button type="submit">＋ 등록</button>
+    </form>
+    <div id="alertList"></div>
+    <div id="taskList"></div>
+    <h2 class="section" id="doneHeader" hidden>✅ 오늘 완료</h2>
+    <div id="doneList"></div>
+  </section>
+
+  <!-- ============ 화면 2: 회신 대기 ============ -->
+  <section id="panelReplies" class="panel">
+    <div id="replyList"></div>
+    <h2 class="section" id="closedHeader" hidden>📁 회신완료 · 종결</h2>
+    <div id="closedList"></div>
+  </section>
+</main>
+
+<!-- 회신대기 전환 모달 -->
+<dialog id="convertDlg">
+  <h3>회신대기로 전환</h3>
+  <div style="font-size:14px;" id="convertTitle"></div>
+  <label>담당자</label>
+  <input type="text" id="convAssignee" placeholder="예: 김대리">
+  <label>회신 기한</label>
+  <input type="date" id="convDue">
+  <div class="dlg-btns">
+    <button onclick="convertDlg.close()">취소</button>
+    <button class="ok" onclick="confirmConvert()">전환</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+let DB = { tasks: [], replies: [] };
+let convertingTaskId = null;
+
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+const tomorrowStr = () => {
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+const esc = s => (s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = s => s ? s.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1.$2.$3") : "-";
+
+/* ---------- 저장/불러오기 ---------- */
+async function load() {
+  const res = await fetch("/api/data");
+  DB = await res.json();
+  rolloverTasks();
+  render();
+}
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fetch("/api/data", { method: "POST", body: JSON.stringify(DB) });
+  }, 150);
+}
+
+/* ---------- 날짜 이월: 지난 날짜의 미완료 태스크는 오늘로 ---------- */
+function rolloverTasks() {
+  const today = todayStr();
+  let changed = false;
+  for (const t of DB.tasks) {
+    if (t.status !== "done" && t.date < today) {
+      t.date = today;
+      t.carried = true; // 이월 표시
+      changed = true;
+    }
+  }
+  if (changed) save();
+}
+
+/* ---------- 탭 ---------- */
+function switchTab(name) {
+  $("tabTasks").classList.toggle("active", name === "tasks");
+  $("tabReplies").classList.toggle("active", name === "replies");
+  $("panelTasks").classList.toggle("active", name === "tasks");
+  $("panelReplies").classList.toggle("active", name === "replies");
+}
+
+/* ---------- 화면 1: 태스크 ---------- */
+function addTask(e) {
+  e.preventDefault();
+  DB.tasks.push({
+    id: uid(),
+    title: $("taskTitle").value.trim(),
+    memo: $("taskMemo").value.trim(),
+    external: $("taskExternal").checked,
+    bottleneck: $("taskBottleneck").checked,
+    status: "todo",
+    date: todayStr(),
+  });
+  e.target.reset();
+  $("taskTitle").focus();
+  save(); render();
+}
+
+function taskSortKey(t) {
+  // 병목 최우선 → 외부의존 → 일반
+  if (t.bottleneck) return 0;
+  if (t.external) return 1;
+  return 2;
+}
+
+function completeTask(id) {
+  const t = DB.tasks.find(x => x.id === id);
+  if (t) { t.status = "done"; t.doneDate = todayStr(); }
+  save(); render();
+}
+function undoTask(id) {
+  const t = DB.tasks.find(x => x.id === id);
+  if (t) { t.status = "todo"; delete t.doneDate; }
+  save(); render();
+}
+function deferTask(id) {
+  const t = DB.tasks.find(x => x.id === id);
+  if (t) { t.date = tomorrowStr(); delete t.carried; }
+  save(); render();
+}
+function deleteTask(id) {
+  if (!confirm("이 태스크를 삭제할까요?")) return;
+  DB.tasks = DB.tasks.filter(x => x.id !== id);
+  save(); render();
+}
+
+/* 회신대기 전환 */
+function openConvert(id) {
+  const t = DB.tasks.find(x => x.id === id);
+  if (!t) return;
+  convertingTaskId = id;
+  $("convertTitle").textContent = "「" + t.title + "」";
+  $("convAssignee").value = "";
+  $("convDue").value = tomorrowStr();
+  $("convertDlg").showModal();
+}
+function confirmConvert() {
+  const t = DB.tasks.find(x => x.id === convertingTaskId);
+  const assignee = $("convAssignee").value.trim();
+  const due = $("convDue").value;
+  if (!t) return;
+  if (!assignee) { alert("담당자를 입력해 주세요."); return; }
+  if (!due) { alert("회신 기한을 입력해 주세요."); return; }
+  DB.replies.push({
+    id: uid(),
+    title: t.title,
+    assignee,
+    feedbackDate: todayStr(),
+    dueDate: due,
+    status: "대기중",
+    nudgeCount: 0,
+    memo: t.memo || "",
+  });
+  DB.tasks = DB.tasks.filter(x => x.id !== convertingTaskId);
+  $("convertDlg").close();
+  save(); render();
+  switchTab("replies");
+}
+
+/* ---------- 화면 2: 회신 대기 ---------- */
+const REPLY_STATUSES = ["대기중", "재촉필요", "회신완료", "종결"];
+const isOpenReply = r => r.status === "대기중" || r.status === "재촉필요";
+
+function setReplyStatus(id, status) {
+  const r = DB.replies.find(x => x.id === id);
+  if (r) r.status = status;
+  save(); render();
+}
+function nudgeReply(id) {
+  const r = DB.replies.find(x => x.id === id);
+  if (r) { r.nudgeCount++; r.status = "재촉필요"; }
+  save(); render();
+}
+function closeReply(id) { setReplyStatus(id, "종결"); }
+function deleteReply(id) {
+  if (!confirm("이 회신 건을 삭제할까요?")) return;
+  DB.replies = DB.replies.filter(x => x.id !== id);
+  save(); render();
+}
+function editReplyMemo(id) {
+  const r = DB.replies.find(x => x.id === id);
+  if (!r) return;
+  const memo = prompt("메모 수정", r.memo || "");
+  if (memo === null) return;
+  r.memo = memo.trim();
+  save(); render();
+}
+
+/* 기한 분류: overdue / today / future */
+function dueClass(r) {
+  const today = todayStr();
+  if (r.dueDate < today) return "overdue";
+  if (r.dueDate === today) return "today";
+  return "future";
+}
+
+/* ---------- 렌더링 ---------- */
+function render() {
+  const today = todayStr();
+  $("todayLabel").textContent = `오늘: ${fmtDate(today)}`;
+
+  /* --- 🔔 회신 확인 알림 (기한 도래/초과 건) --- */
+  const alerts = DB.replies
+    .filter(r => isOpenReply(r) && r.dueDate <= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  $("alertList").innerHTML = alerts.map(r => {
+    const overdue = r.dueDate < today;
+    const days = Math.round((new Date(today) - new Date(r.dueDate)) / 86400000);
+    const dueTxt = overdue ? `기한 ${days}일 초과` : "오늘 마감";
+    return `<div class="card alert ${overdue ? "" : "due-today"}">
+      <div class="row">
+        <div class="grow">
+          <div class="title">🔔 [${esc(r.title)}] 회신 확인</div>
+          <div class="meta">
+            <span>담당자: ${esc(r.assignee)}</span>
+            <span>기한: ${fmtDate(r.dueDate)} (${dueTxt})</span>
+            <span>재촉 ${r.nudgeCount}회</span>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="primary" onclick="setReplyStatus('${r.id}','회신완료')">✔ 회신완료</button>
+          <button class="warn" onclick="nudgeReply('${r.id}')">📣 재촉 +1</button>
+          <button onclick="closeReply('${r.id}')">종결</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  /* --- 오늘의 태스크 --- */
+  const todos = DB.tasks
+    .filter(t => t.status !== "done" && t.date <= today)
+    .sort((a, b) => taskSortKey(a) - taskSortKey(b));
+  $("taskList").innerHTML = todos.length || alerts.length ? todos.map(t => `
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="title">${esc(t.title)}${t.bottleneck ? '<span class="tag bottleneck">병목</span>' : ""}${t.external ? '<span class="tag ext">외부의존</span>' : ""}${t.carried ? '<span class="tag" style="background:#eceff3;color:#6b7686;">이월됨</span>' : ""}</div>
+          ${t.memo ? `<div class="memo">${esc(t.memo)}</div>` : ""}
+        </div>
+        <div class="btns">
+          <button class="primary" onclick="completeTask('${t.id}')">✔ 완료</button>
+          <button class="warn" onclick="openConvert('${t.id}')">⏳ 회신대기로 전환</button>
+          <button onclick="deferTask('${t.id}')">→ 내일로</button>
+          <button class="danger" onclick="deleteTask('${t.id}')">삭제</button>
+        </div>
+      </div>
+    </div>`).join("")
+    : `<div class="empty">오늘 등록된 업무가 없습니다. 위에서 태스크를 등록해 보세요.</div>`;
+
+  /* --- 완료 목록 --- */
+  const dones = DB.tasks.filter(t => t.status === "done" && t.doneDate === today);
+  $("doneHeader").hidden = dones.length === 0;
+  $("doneList").innerHTML = dones.map(t => `
+    <div class="card done">
+      <div class="row">
+        <div class="grow"><div class="title">${esc(t.title)}</div></div>
+        <div class="btns"><button onclick="undoTask('${t.id}')">↩ 되돌리기</button></div>
+      </div>
+    </div>`).join("");
+
+  /* --- 화면 2: 회신 대기 목록 --- */
+  const open = DB.replies.filter(isOpenReply).sort((a, b) => {
+    const rank = { overdue: 0, today: 1, future: 2 };
+    const d = rank[dueClass(a)] - rank[dueClass(b)];
+    return d !== 0 ? d : a.dueDate.localeCompare(b.dueDate);
+  });
+  const closed = DB.replies.filter(r => !isOpenReply(r));
+
+  const openCount = open.filter(r => r.dueDate <= today).length;
+  $("replyBadge").hidden = openCount === 0;
+  $("replyBadge").textContent = openCount;
+
+  $("replyList").innerHTML = open.length ? open.map(r => {
+    const cls = dueClass(r);
+    const dueLabel = cls === "overdue" ? "⚠ 기한 초과" : cls === "today" ? "⏰ 오늘 마감" : "예정";
+    return `<div class="card reply-card ${cls}">
+      <div class="row">
+        <div class="grow">
+          <div class="title">${esc(r.title)} <span class="status-pill st-${r.status}">${r.status}</span></div>
+          <div class="meta">
+            <span>담당자: <b>${esc(r.assignee)}</b></span>
+            <span>피드백 일자: ${fmtDate(r.feedbackDate)}</span>
+            <span class="due">회신 기한: ${fmtDate(r.dueDate)} · ${dueLabel}</span>
+            <span>재촉 ${r.nudgeCount}회</span>
+          </div>
+          ${r.memo ? `<div class="memo">${esc(r.memo)}</div>` : ""}
+        </div>
+        <div class="btns">
+          <select onchange="setReplyStatus('${r.id}', this.value)">
+            ${REPLY_STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          <button class="warn" onclick="nudgeReply('${r.id}')">📣 재촉 +1</button>
+          <button onclick="editReplyMemo('${r.id}')">메모</button>
+          <button class="danger" onclick="deleteReply('${r.id}')">삭제</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">회신 대기 중인 건이 없습니다.<br>화면 1에서 "회신대기로 전환"을 누르면 여기에 표시됩니다.</div>`;
+
+  $("closedHeader").hidden = closed.length === 0;
+  $("closedList").innerHTML = closed.map(r => `
+    <div class="card done">
+      <div class="row">
+        <div class="grow">
+          <div class="title">${esc(r.title)} <span class="status-pill st-${r.status}">${r.status}</span></div>
+          <div class="meta"><span>담당자: ${esc(r.assignee)}</span><span>기한: ${fmtDate(r.dueDate)}</span><span>재촉 ${r.nudgeCount}회</span></div>
+        </div>
+        <div class="btns">
+          <select onchange="setReplyStatus('${r.id}', this.value)">
+            ${REPLY_STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          <button class="danger" onclick="deleteReply('${r.id}')">삭제</button>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+/* 날짜가 자정을 넘기면(탭을 켜둔 채) 자동 이월되도록 1분마다 확인 */
+let lastSeenDay = todayStr();
+setInterval(() => {
+  if (todayStr() !== lastSeenDay) {
+    lastSeenDay = todayStr();
+    rolloverTasks();
+    render();
+  }
+}, 60000);
+
+load();
+</script>
+</body>
+</html>
