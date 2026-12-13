@@ -1,0 +1,14 @@
+# 스타일 프리셋: 모든 컷 프롬프트에 자동 주입됩니다. 복사해서 새 스타일을 추가하세요.
+name: webtoon_soft
+description: 파스텔톤 웹툰풍 로맨스
+prompt_prefix: "soft pastel webtoon illustration style, clean line art, gentle cel shading, romantic atmosphere"
+prompt_suffix: "consistent character design, cinematic framing, smooth natural motion"
+negative: "text, watermark, deformed hands, extra fingers, nsfw, minor, child"
+aspect_ratio: "9:16"
+resolution: "720p"
+clip_seconds: 5
+subtitle:
+  font_size: 44
+  margin_v: 120
+  color: "&H00FFFFFF"
+bgm_volume: 0.25

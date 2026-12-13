@@ -1,0 +1,13 @@
+name: realistic_drama
+description: 실사풍 시네마틱 드라마 (가상 인물 전용)
+prompt_prefix: "cinematic live-action korean drama, fictional original characters, shallow depth of field, soft film grain"
+prompt_suffix: "natural skin texture, consistent faces, stable camera"
+negative: "text, watermark, distorted face, real celebrity likeness, nsfw, minor, child"
+aspect_ratio: "9:16"
+resolution: "720p"
+clip_seconds: 5
+subtitle:
+  font_size: 42
+  margin_v: 110
+  color: "&H00FFFFFF"
+bgm_volume: 0.2

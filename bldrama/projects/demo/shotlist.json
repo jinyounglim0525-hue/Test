@@ -1,0 +1,82 @@
+{
+  "title": "Untitled (template)",
+  "logline": "비 오는 날 우산 하나로 다시 만난 전 연인 작가와 편집자의 재회",
+  "characters": {
+    "A": "tall man in his late 20s, black hair, white shirt",
+    "B": "slender man in his late 20s, brown hair, navy cardigan"
+  },
+  "shots": [
+    {
+      "id": 1,
+      "scene": "scene 1",
+      "visual": "[TODO] describe shot 1",
+      "camera": "medium shot",
+      "characters": [
+        "A",
+        "B"
+      ],
+      "dialogue": "",
+      "seconds": 5
+    },
+    {
+      "id": 2,
+      "scene": "scene 1",
+      "visual": "[TODO] describe shot 2",
+      "camera": "medium shot",
+      "characters": [
+        "A",
+        "B"
+      ],
+      "dialogue": "오랜만이네요, 선생님.",
+      "seconds": 5
+    },
+    {
+      "id": 3,
+      "scene": "scene 1",
+      "visual": "[TODO] describe shot 3",
+      "camera": "medium shot",
+      "characters": [
+        "A",
+        "B"
+      ],
+      "dialogue": "",
+      "seconds": 5
+    },
+    {
+      "id": 4,
+      "scene": "scene 1",
+      "visual": "[TODO] describe shot 4",
+      "camera": "medium shot",
+      "characters": [
+        "A",
+        "B"
+      ],
+      "dialogue": "우산... 같이 쓸래요?",
+      "seconds": 5
+    },
+    {
+      "id": 5,
+      "scene": "scene 1",
+      "visual": "[TODO] describe shot 5",
+      "camera": "medium shot",
+      "characters": [
+        "A",
+        "B"
+      ],
+      "dialogue": "",
+      "seconds": 5
+    },
+    {
+      "id": 6,
+      "scene": "scene 1",
+      "visual": "[TODO] describe shot 6",
+      "camera": "medium shot",
+      "characters": [
+        "A",
+        "B"
+      ],
+      "dialogue": "",
+      "seconds": 5
+    }
+  ]
+}

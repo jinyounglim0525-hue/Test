@@ -1,2 +1,7 @@
 __pycache__/
 *.tmp
+bldrama/projects/*/clips/
+bldrama/projects/*/final.mp4
+bldrama/projects/*/concat.txt
+bldrama/projects/*/subs.srt
+__pycache__/
