@@ -10,6 +10,7 @@ object Prefs {
     private const val NAME = "cfg"
     private const val KEY_HOOK = "hook"
     private const val KEY_FILTER = "filter"
+    private const val KEY_KAKAO = "kakao_senders"
     private const val KEY_LOG = "log"
     private const val MAX_LOG = 20
 
@@ -21,6 +22,10 @@ object Prefs {
     /** true면 '인증/코드' 등 키워드가 있는 문자만 전달 */
     fun getFilter(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_FILTER, true)
     fun setFilter(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(KEY_FILTER, v).apply()
+
+    /** 카톡 알림 제목(발신 채널명)에 포함되어야 하는 단어들(쉼표 구분). 비우면 키워드만으로 판단 */
+    fun getKakaoSenders(ctx: Context): String = sp(ctx).getString(KEY_KAKAO, "") ?: ""
+    fun setKakaoSenders(ctx: Context, v: String) = sp(ctx).edit().putString(KEY_KAKAO, v.trim()).apply()
 
     @Synchronized
     fun addLog(ctx: Context, line: String) {

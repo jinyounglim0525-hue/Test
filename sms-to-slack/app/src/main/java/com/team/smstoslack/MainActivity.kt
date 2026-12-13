@@ -23,6 +23,7 @@ import android.widget.Toast
 class MainActivity : Activity() {
 
     private lateinit var etHook: EditText
+    private lateinit var etKakao: EditText
     private lateinit var tvStatus: TextView
     private lateinit var tvLog: TextView
     private val ui = Handler(Looper.getMainLooper())
@@ -73,14 +74,30 @@ class MainActivity : Activity() {
         root.addView(label("③ 배터리 절약 예외 (꼭 하세요. 안 하면 문자가 누락될 수 있음)"))
         root.addView(button("배터리 최적화 제외") { askIgnoreBattery() })
 
-        root.addView(label("④ 전달 옵션"))
+        root.addView(label("④ 카카오톡 알림 읽기 (하나카드 등 알림톡용)"))
+        root.addView(button("알림 접근 허용 (목록에서 이 앱을 켜세요)") {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        })
+        root.addView(label("카톡 발신자 이름 필터 (쉼표로 구분. 예: 하나카드)"))
+        etKakao = EditText(this).apply {
+            setText(Prefs.getKakaoSenders(this@MainActivity))
+            inputType = InputType.TYPE_CLASS_TEXT
+            hint = "비우면 인증 키워드가 있는 모든 카톡 알림 전달"
+        }
+        root.addView(etKakao)
+        root.addView(button("카톡 필터 저장") {
+            Prefs.setKakaoSenders(this, etKakao.text.toString())
+            Toast.makeText(this, "저장되었습니다", Toast.LENGTH_SHORT).show()
+        })
+
+        root.addView(label("⑤ 문자 전달 옵션"))
         root.addView(CheckBox(this).apply {
             text = "인증/코드 관련 문자만 전달 (끄면 모든 문자를 전달)"
             isChecked = Prefs.getFilter(this@MainActivity)
             setOnCheckedChangeListener { _, c -> Prefs.setFilter(this@MainActivity, c) }
         })
 
-        root.addView(label("⑤ 테스트"))
+        root.addView(label("⑥ 테스트"))
         root.addView(button("슬랙으로 테스트 메시지 보내기") { sendTest() })
 
         root.addView(label("최근 전달 기록"))
@@ -133,11 +150,14 @@ class MainActivity : Activity() {
     private fun refresh() {
         val perm = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
         val hook = Prefs.getHook(this).isNotBlank()
+        val notifOk = (Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "")
+            .contains(packageName)
         val battery = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
         tvStatus.text = buildString {
             append(if (hook) "✅ 웹훅 주소 저장됨\n" else "⬜ 웹훅 주소 미설정\n")
             append(if (perm) "✅ 문자 권한 허용됨\n" else "⬜ 문자 권한 필요\n")
-            append(if (battery) "✅ 배터리 최적화 제외됨" else "⬜ 배터리 최적화 제외 필요")
+            append(if (battery) "✅ 배터리 최적화 제외됨\n" else "⬜ 배터리 최적화 제외 필요\n")
+            append(if (notifOk) "✅ 카톡 알림 접근 허용됨" else "⬜ 카톡 알림 접근 필요 (카톡 인증번호용)")
         }
         val log = Prefs.getLog(this)
         tvLog.text = if (log.isEmpty()) "(아직 없음)" else log.joinToString("\n")
