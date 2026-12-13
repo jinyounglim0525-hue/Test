@@ -1,0 +1,33 @@
+name: Build SMS-to-Slack APK
+
+on:
+  push:
+    paths:
+      - "sms-to-slack/**"
+      - ".github/workflows/build-sms-to-slack-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sms-to-slack
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sms-to-slack-apk
+          path: sms-to-slack/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
