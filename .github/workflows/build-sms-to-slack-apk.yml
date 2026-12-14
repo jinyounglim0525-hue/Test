@@ -7,6 +7,9 @@ on:
       - ".github/workflows/build-sms-to-slack-apk.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,3 +36,14 @@ jobs:
           name: sms-to-slack-apk
           path: sms-to-slack/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK as a release (direct download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/sms-to-slack.apk"
+          gh release delete sms-to-slack-latest --cleanup-tag -y --repo "${{ github.repository }}" || true
+          gh release create sms-to-slack-latest "$RUNNER_TEMP/sms-to-slack.apk" \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "SMS-to-Slack APK (latest)" \
+            --notes "최신 빌드 APK입니다. 폰에서 sms-to-slack.apk 를 눌러 받아 설치하세요."
