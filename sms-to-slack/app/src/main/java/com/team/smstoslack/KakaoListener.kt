@@ -19,9 +19,8 @@ class KakaoListener : NotificationListenerService() {
             ?: ex.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
         if (text.isBlank()) return
 
-        // 개인 대화 유출 방지: 카톡은 설정 여부와 관계없이 항상 키워드 필수
-        val full = "$title $text"
-        if (!Forward.hasKeyword(full)) return
+        // 개인·업무 대화 유출 방지: 카톡은 '인증번호 + 숫자'가 붙어 있는 알림만 통과 (끌 수 없음)
+        if (Forward.strictCode("$title $text") == null) return
 
         val senders = Prefs.getKakaoSenders(this).split(",").map { it.trim() }.filter { it.isNotEmpty() }
         if (senders.isNotEmpty() && senders.none { title.contains(it, ignoreCase = true) }) return

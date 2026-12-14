@@ -24,7 +24,7 @@ object Prefs {
     fun setFilter(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(KEY_FILTER, v).apply()
 
     /** 카톡 알림 제목(발신 채널명)에 포함되어야 하는 단어들(쉼표 구분). 비우면 키워드만으로 판단 */
-    fun getKakaoSenders(ctx: Context): String = sp(ctx).getString(KEY_KAKAO, "") ?: ""
+    fun getKakaoSenders(ctx: Context): String = sp(ctx).getString(KEY_KAKAO, "하나카드") ?: "하나카드"
     fun setKakaoSenders(ctx: Context, v: String) = sp(ctx).edit().putString(KEY_KAKAO, v.trim()).apply()
 
     @Synchronized
